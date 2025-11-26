@@ -1,0 +1,28 @@
+1. When a user takes a picture, that picture is stored in a path based on the given URI. In which part of the code handles this?
+Jawaban:
+Kode terdapat di ProviderFileManager.kt di dalam fungsi generatePhotoUri:
+
+val file = File(
+    context.getExternalFilesDir(fileHelper.getPicturesFolder()),
+    name
+)
+
+2. In your FileInfo.kt, there are 5 attributes. On the first attribute, what does the URI refer to? And on the fourth attribute, what does relativePath refer to?
+Jawaban:
+- URI merujuk pada content URI yang dihasilkan oleh FileProvider (contohnya: content://com.example.lab_week_11_b.camera/...) yang memungkinkan aplikasi kamera eksternal untuk mengakses file sementara milik aplikasi.
+- relativePath merujuk pada jalur folder di dalam penyimpanan bersama (MediaStore) di mana file foto/video pada akhirnya akan disimpan dan dikelompokkan (contohnya: "Pictures/" atau "Movies/"), atribut ini khususnya digunakan pada Android 10 (API 29) ke atas.
+
+3. [Bonus] Explain the chronological order from when a user takes a picture until the file is stored in the MediaStore.
+Jawaban:
+1. Pengguna menekan tombol "Photo".
+2. Aplikasi mengecek izin penyimpanan (storage permission). Jika sudah diizinkan, fungsi openImageCapture() dipanggil.
+3. Fungsi openImageCapture() memanggil providerFileManager.generatePhotoUri() untuk membuat objek File sementara di penyimpanan eksternal privat aplikasi dan membuat URI aman menggunakan FileProvider.
+4. Aplikasi membuka kamera dengan memanggil takePictureLauncher.launch(uri), sambil membawa URI tempat foto nanti harus disimpan.
+5. Pengguna memotret gambar. Aplikasi Kamera menyimpan hasil foto ke URI yang diberikan tadi dan memberi sinyal sukses ke aplikasi kita.
+6. Callback takePictureLauncher aktif, lalu memanggil fungsi providerFileManager.insertImageToStore(photoInfo).
+7. Fungsi insertImageToStore() menyiapkan data-data untuk MediaStore (seperti nama file, tipe mime, dan relative path) lalu memanggil insertToStore().
+8. Di dalam fungsi insertToStore() (yang berjalan di background):
+   a. Membuat entri kosong baru di MediaStore (Galeri) menggunakan contentResolver.insert(), yang menghasilkan URI tujuan baru.
+   b. Membuka InputStream dari file sementara (foto yang barusan diambil).
+   c. Membuka OutputStream ke entri MediaStore yang baru dibuat.
+   d. Menyalin (copy) data gambar dari file sementara ke lokasi MediaStore yang permanen menggunakan IOUtils.copy().
